@@ -1,21 +1,29 @@
-using System;
 using UnityEngine;
 
-namespace YourMenuName
+namespace YourMenuName // use the same namespace in every file
 {
-    public class Loader // you can change this whatever you want its my default name on my menus
+    // Your injector calls YourMenuName.Loader.Init
+    public static class Loader
     {
-        public static void Init() //this can be changed too 
+        private static GameObject root;
+
+        public static void Init()
         {
-            Loader.Load = new UnityEngine.GameObject();
-            Loader.Load.AddComponent<Mod>(); // the <Mod> thing can be changed too its linked to mod.cs file (if you want to change you need to change mod.cs name)
-            UnityEngine.Object.DontDestroyOnLoad(Loader.Load);
-        }
-        public static void Unload() //this is optional for unloading the menu but if you want its there
-        {
-            GameObject.Destroy(Load);
+            if (root != null)
+                return; // already loaded, don't create a second menu
+
+            root = new GameObject("YourMenuName");
+            Object.DontDestroyOnLoad(root);
+            root.AddComponent<Mod>();
         }
 
-        private static GameObject Load;
+        public static void Unload()
+        {
+            if (root == null)
+                return;
+
+            Object.Destroy(root); // Mod.OnDestroy does the cleanup
+            root = null;
+        }
     }
 }
