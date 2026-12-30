@@ -1,160 +1,180 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.InteropServices.JavaScript;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using static UnityEngine.Rendering.HighDefinition.ProbeSettings.Frustum;
 
-namespace ScamLineMenu // i forgot the change namespace lol but already you need to change so its not a problem
+namespace YourMenuName
 {
     public class Mod : MonoBehaviour
     {
-        private bool menushow = true;
-        private bool loop1 = false;
-        private bool loop2 = false;
-        private bool loop3 = false;
-        private int selectedTab = 0;
-        private Rect windowRect = new Rect(Screen.width / 2 - 300f, Screen.height / 2 - 175f, 600f, 350f);
-        private int mainWID = 1024;
-        private bool isDragging1 = true;
-        private Vector2 offset1 = Vector2.zero;
-        private Color selectedColor = Color.white;
+        // ---------- Settings ----------
+        private const string Title = "YAPYAP Menu V 1.0";
+        private const KeyCode ToggleKey = KeyCode.PageUp;
+        private const KeyCode UnloadKey = KeyCode.End;
+        private const int WindowId = 84213; // any number that no other window uses
 
-        void KeyBoardStuff() // its keyboard void you can change the wich key to open menu and unload
+        // To add a tab: add its name here, then add a case in DrawWindow()
+        private static readonly string[] TabNames = { "Menu 1", "Menu 2" };
+
+        // ---------- Your toggles ----------
+        private bool loop1;
+        private bool loop2;
+        private bool loop3;
+
+        // ---------- Menu state ----------
+        private readonly MenuTheme theme = new MenuTheme();
+        private Rect windowRect = new Rect(0f, 0f, 480f, 430f);
+        private Vector2 scroll;
+        private int selectedTab;
+        private bool menuOpen;
+
+        // The game's own cursor state, restored when the menu closes
+        private CursorLockMode savedLockState;
+        private bool savedCursorVisible;
+
+        private void Start()
         {
-            if (Input.GetKeyDown(KeyCode.PageUp))
-            {
-                menushow = !menushow;
-            }
-            if (Input.GetKeyDown(KeyCode.End))
+            windowRect.center = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            SetMenuOpen(true);
+        }
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(ToggleKey))
+                SetMenuOpen(!menuOpen);
+
+            if (Input.GetKeyDown(UnloadKey))
             {
                 Loader.Unload();
+                return;
             }
+
+            RunLoops();
         }
-        void Update() // this area for codes gonna work all time like godmod
+
+        // ---------- Your code: runs every frame while a toggle is on ----------
+        private void RunLoops()
         {
-            if (loop1) // if loop 1 checked the code gonna work all the time
+            if (loop1)
             {
-                //loop code
+                // loop 1 code
+            }
+
+            if (loop2)
+            {
+                // loop 2 code
+            }
+
+            if (loop3)
+            {
+                // loop 3 code
             }
         }
 
-        void OnGUI()
+        // ---------- Your code: what each tab shows ----------
+        private void DrawTab1()
         {
-            if (!menushow)
+            GUILayout.Label("Actions", theme.Header);
+            GUILayout.BeginHorizontal();
+            if (Button("Button 1"))
+            {
+                // runs once per click
+            }
+            if (Button("Button 2"))
+            {
+                // runs once per click
+            }
+            if (Button("Button 3"))
+            {
+                // runs once per click
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label("Loops", theme.Header);
+            loop1 = GUILayout.Toggle(loop1, " Loop 1");
+            loop2 = GUILayout.Toggle(loop2, " Loop 2");
+            loop3 = GUILayout.Toggle(loop3, " Loop 3");
+        }
+
+        private void DrawTab2()
+        {
+            GUILayout.Label("Menu 2", theme.Header);
+            // add whatever you want here
+        }
+
+        // ---------- Menu internals: you rarely need to change these ----------
+        private void OnGUI()
+        {
+            if (!menuOpen)
                 return;
 
+            theme.Build(); // only does work the first time
+            windowRect = GUI.Window(WindowId, windowRect, DrawWindow, Title, theme.Window);
+
+            // Keep the window on screen
+            windowRect.x = Mathf.Clamp(windowRect.x, 0f, Mathf.Max(0f, Screen.width - windowRect.width));
+            windowRect.y = Mathf.Clamp(windowRect.y, 0f, Mathf.Max(0f, Screen.height - windowRect.height));
+        }
+
+        private void DrawWindow(int id)
+        {
+            selectedTab = GUILayout.Toolbar(selectedTab, TabNames, theme.Button, GUILayout.Height(30f));
+
+            scroll = GUILayout.BeginScrollView(scroll);
             switch (selectedTab)
             {
-                case 0:
-                    windowRect = GUI.Window(0, windowRect, menu, "YAPYAP Menu V 1.0");
-                    break;
-
-                case 1:
-                    windowRect = GUI.Window(0, windowRect, menu2, "YAPYAP Menu V 1.0");
-                    break;
-                default:
-                    Debug.LogError("Invalid tab index!");
-                    break;
+                case 0: DrawTab1(); break;
+                case 1: DrawTab2(); break;
             }
+            GUILayout.EndScrollView();
 
-         HandleDragging(ref windowRect, ref isDragging1, ref offset1);
+            GUILayout.Label(ToggleKey + ": show/hide     " + UnloadKey + ": unload");
+
+            GUI.DragWindow(); // must stay last, or it blocks the buttons
         }
 
-        private void menu(int id)
+        private bool Button(string text)
         {
-            windowRect.width = 480f;
-            windowRect.height = 430f;
-            GUIStyle windowStyle = new GUIStyle(GUI.skin.window);
-            Color hoverColor = new Color(0f, 51f / 255f, 102f / 255f);
-            Texture2D hoverTexture = new Texture2D(1, 1);
-            hoverTexture.SetPixel(0, 0, hoverColor);
-            hoverTexture.Apply();
-            windowStyle.normal.background = hoverTexture;
-            windowStyle.onNormal.background = hoverTexture;
-            windowStyle.onHover.background = hoverTexture;
-            GUI.skin.window = windowStyle;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Menu 1", GUILayout.Width(200f)))
-                selectedTab = 0;
-
-            GUILayout.Space(56);
-
-            if (GUILayout.Button("Menu 2", GUILayout.Width(200f)))
-                selectedTab = 1;
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            // add whatever you want this is the main area of the menu for example 3 buttons : 
-            if (GUILayout.Button("Button 1", GUILayout.Width(145), GUILayout.Height(52)))
-            {
-                //the function you want to add and dont forget its gonna work only one time if you want loop you need to use checkbox
-            }
-            if (GUILayout.Button("Button 2", GUILayout.Width(145), GUILayout.Height(52)))
-            {
-                //the function you want to add and dont forget its gonna work only one time if you want loop you need to use checkbox
-            }
-            if (GUILayout.Button("Button 3", GUILayout.Width(155), GUILayout.Height(52)))
-            {
-                //the function you want to add and dont forget its gonna work only one time if you want loop you need to use checkbox
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            loop1 = GUILayout.Toggle(loop1, "Loop 1", GUILayout.Width(145), GUILayout.Height(22));
-            loop2 = GUILayout.Toggle(loop2, "Loop 2", GUILayout.Width(145), GUILayout.Height(22));
-            loop3 = GUILayout.Toggle(loop3, "Loop 3", GUILayout.Width(145), GUILayout.Height(22));
-            GUILayout.EndHorizontal();
-            GUI.DragWindow();
+            return GUILayout.Button(text, theme.Button, GUILayout.Width(140f), GUILayout.Height(45f));
         }
 
-        private void menu2(int id)
+        private void SetMenuOpen(bool open)
         {
-            windowRect.width = 480f;
-            windowRect.height = 430f;
-            GUIStyle windowStyle = new GUIStyle(GUI.skin.window);
-            Color hoverColor = new Color(0f, 51f / 255f, 102f / 255f);
-            Texture2D hoverTexture = new Texture2D(1, 1);
-            hoverTexture.SetPixel(0, 0, hoverColor);
-            hoverTexture.Apply();
-            windowStyle.normal.background = hoverTexture;
-            windowStyle.onNormal.background = hoverTexture;
-            windowStyle.onHover.background = hoverTexture;
-            GUI.skin.window = windowStyle;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Menu 1", GUILayout.Width(200f)))
-                selectedTab = 0;
+            if (menuOpen == open)
+                return;
 
-            GUILayout.Space(56);
+            menuOpen = open;
 
-            if (GUILayout.Button("Menu 2", GUILayout.Width(200f)))
-                selectedTab = 1;
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            // add whatever you want this is the main area of the menu
-            GUILayout.EndHorizontal();
-            GUI.DragWindow();
+            if (open)
+            {
+                SaveCursor();
+            }
+            else
+            {
+                Cursor.lockState = savedLockState;
+                Cursor.visible = savedCursorVisible;
+            }
         }
 
-        void HandleDragging(ref Rect window, ref bool isDragging, ref Vector2 offset)
+        // LateUpdate runs after the game's Update, so the cursor stays free
+        // even if the game locks it again every frame
+        private void LateUpdate()
         {
-            if (Event.current.type == EventType.MouseDown &&
-                Event.current.button == 0 &&
-                window.Contains(Event.current.mousePosition))
-            {
-                isDragging = true;
-                offset = Event.current.mousePosition - new Vector2(window.x, window.y);
-            }
+            if (!menuOpen || (Cursor.lockState == CursorLockMode.None && Cursor.visible))
+                return;
 
-            if (isDragging && Event.current.type == EventType.MouseDrag)
-            {
-                window.position = Event.current.mousePosition - offset;
-            }
+            SaveCursor();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
 
-            if (Event.current.type == EventType.MouseUp)
-            {
-                isDragging = false;
-            }
+        private void SaveCursor()
+        {
+            savedLockState = Cursor.lockState;
+            savedCursorVisible = Cursor.visible;
+        }
+
+        private void OnDestroy()
+        {
+            SetMenuOpen(false);
+            theme.Dispose();
         }
     }
 }
